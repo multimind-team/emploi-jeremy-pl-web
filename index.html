@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Carnet d'Entreprises &amp; Candidatures — Espace Privé</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131823;
+      --surface-2: #1a2130;
+      --border: #273247;
+      --border-strong: #394866;
+      --amber: #f59e0b;
+      --amber-hot: #fbbf24;
+      --orange: #ea580c;
+      --cyan: #38bdf8;
+      --green: #34d399;
+      --red: #f87171;
+      --purple: #c084fc;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top right, #23180b 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    /* Écran de connexion privé */
+    .login-wrap {
+      max-width: 480px;
+      margin: 56px auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--amber);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+    }
+    .login-wrap h1 { font-size: 20px; margin-bottom: 6px; }
+    .login-wrap p { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 18px; }
+    .login-fields { display: grid; gap: 13px; }
+
+    .app { max-width: 1340px; margin: 0 auto; display: none; gap: 18px; }
+    .app.visible { display: grid; }
+
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 14px; background: linear-gradient(135deg, #1d160c, var(--surface));
+      border: 1px solid var(--border); border-top: 3px solid var(--amber);
+      border-radius: 14px; padding: 18px 22px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .badge-logo {
+      width: 48px; height: 48px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--amber), var(--orange));
+      display: grid; place-items: center; font-weight: 800; font-size: 18px; color: #0b0e14;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 19px; font-weight: 700; }
+    .brand .meta {
+      margin-top: 4px; font-size: 12.2px; color: var(--muted);
+      display: flex; flex-wrap: wrap; gap: 8px;
+    }
+    .brand .meta span { color: #cbd5e1; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 13px; border-radius: 9px; border: 1px solid var(--border-strong);
+      background: var(--surface-2); color: var(--text); font-size: 12.5px; font-weight: 600;
+      text-decoration: none; cursor: pointer;
+    }
+    .btn:hover { background: #232d42; border-color: var(--amber); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--amber), var(--orange));
+      border-color: transparent; color: #0b0e14;
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, var(--amber-hot), var(--amber)); color: #0b0e14; }
+    .btn-cyan {
+      background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc;
+    }
+    .btn-danger {
+      border-color: rgba(248, 113, 113, 0.35); color: #fca5a5; background: rgba(248, 113, 113, 0.08);
+    }
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; border-radius: 7px; }
+
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+    .kpi {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px 16px;
+    }
+    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+    .kpi .val { font-size: 25px; font-weight: 800; margin-top: 4px; }
+    .kpi.total .val { color: var(--amber-hot); }
+    .kpi.todo .val { color: var(--cyan); }
+    .kpi.sent .val { color: var(--purple); }
+    .kpi.meet .val { color: var(--green); }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px;
+    }
+    .panel-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; margin-bottom: 14px;
+    }
+    .panel-head h2 { font-size: 15.5px; font-weight: 700; color: var(--amber-hot); }
+    .badge-mode {
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16); color: var(--amber-hot);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .banner {
+      display: none; padding: 12px 15px; border-radius: 10px;
+      background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #e0f2fe; font-size: 13px; line-height: 1.5;
+    }
+    .banner.show { display: block; }
+    .banner a { color: var(--amber-hot); font-weight: 700; }
+
+    .form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 960px) { .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field.span-2 { grid-column: span 2; }
+    @media (max-width: 600px) { .field.span-2 { grid-column: span 1; } }
+    .field label { font-size: 12px; font-weight: 600; color: #cbd5e1; }
+    .field label .req { color: var(--amber); }
+
+    input, select {
+      width: 100%; padding: 9px 11px; border-radius: 9px;
+      border: 1px solid var(--border); background: #0d121c; color: var(--text);
+      font-size: 13px; font-family: inherit; outline: none;
+    }
+    input:focus, select:focus {
+      border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
+    }
+
+    .form-footer {
+      margin-top: 14px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .form-error { color: var(--red); font-size: 12.5px; font-weight: 600; min-height: 18px; }
+    .form-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center;
+      justify-content: space-between; gap: 12px; margin-bottom: 14px;
+    }
+    .search-box { flex: 1 1 260px; max-width: 420px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border);
+      background: #0e131e; color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .chip.active, .chip:hover {
+      border-color: var(--amber); color: var(--amber-hot); background: rgba(245, 158, 11, 0.14);
+    }
+
+    .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; min-width: 1020px; }
+    th {
+      text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+      color: var(--muted); background: #0f1420; padding: 11px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 11px; border-bottom: 1px solid rgba(39, 50, 71, 0.65);
+      vertical-align: top; font-size: 12.5px;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    .ent-nom { font-weight: 700; font-size: 13.5px; color: #fff; }
+    .ent-sub { font-size: 11.2px; color: var(--muted); margin-top: 3px; }
+    .mail-cell { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .mail-link { color: var(--cyan); text-decoration: none; word-break: break-all; }
+    .mail-link:hover { text-decoration: underline; }
+    .copy-btn {
+      padding: 3px 7px; font-size: 11px; border-radius: 6px;
+      border: 1px solid var(--border); background: #0d121c; color: var(--muted); cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--amber); color: var(--amber-hot); }
+    .copy-btn.pdf-link { border-color: rgba(56, 189, 248, 0.4); color: #7dd3fc; }
+    .empty-val { color: #475569; font-style: italic; font-size: 12px; }
+
+    .cv-date-cell { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; }
+    .cv-date-badge {
+      font-size: 11.5px; font-weight: 600; padding: 3px 7px; border-radius: 7px;
+      background: rgba(52, 211, 153, 0.14); color: #6ee7b7; border: 1px solid rgba(52, 211, 153, 0.35);
+      white-space: nowrap;
+    }
+    .cv-date-badge.relance {
+      background: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45);
+    }
+    .cv-date-sub { font-size: 10.8px; color: var(--muted); }
+    .draft-links { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+
+    .status-select { padding: 5px 7px; font-size: 11.8px; font-weight: 600; border-radius: 8px; min-width: 145px; }
+    .st-a_contacter { border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc; }
+    .st-envoyee { border-color: rgba(192, 132, 252, 0.5); color: #d8b4fe; }
+    .st-relance { border-color: rgba(245, 158, 11, 0.6); color: #fcd34d; }
+    .st-entretien { border-color: rgba(52, 211, 153, 0.6); color: #6ee7b7; }
+    .st-refus { border-color: rgba(248, 113, 113, 0.45); color: #fca5a5; }
+    .st-retenu { border-color: #34d399; background: rgba(52, 211, 153, 0.16); color: #a7f3d0; }
+
+    .row-actions { display: flex; flex-direction: column; gap: 5px; }
+    .row-actions-line { display: flex; gap: 5px; white-space: nowrap; }
+
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; max-width: 420px;
+      background: #172033; border: 1px solid var(--amber); color: var(--text);
+      padding: 11px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45); opacity: 0; transform: translateY(10px);
+      pointer-events: none; transition: opacity 0.18s ease, transform 0.18s ease; z-index: 50;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+
+  <!-- ÉCRAN DE CONNEXION (Aucune donnée personnelle dans cette page HTML) -->
+  <section class="login-wrap" id="login-screen">
+    <h1>🔐 Espace Privé — Suivi Candidatures</h1>
+    <p>
+      Cette page web ne contient aucune donnée personnelle. Connectez-vous à votre dépôt GitHub privé
+      avec votre jeton d'accès personnel (mémorisé uniquement sur cet appareil).
+    </p>
+    <form id="login-form" class="login-fields" autocomplete="off">
+      <div class="field">
+        <label for="gh-owner">Nom d'utilisateur GitHub <span class="req">*</span></label>
+        <input id="gh-owner" type="text" required placeholder="Ex. jeremy-used" />
+      </div>
+      <div class="field">
+        <label for="gh-repo">Nom du dépôt privé <span class="req">*</span></label>
+        <input id="gh-repo" type="text" required value="emploi-jeremy-pl" />
+      </div>
+      <div class="field">
+        <label for="gh-token">Jeton d'accès GitHub (PAT) <span class="req">*</span></label>
+        <input id="gh-token" type="password" required placeholder="github_pat_..." />
+      </div>
+      <div class="form-error" id="login-error"></div>
+      <button type="submit" class="btn btn-primary" id="btn-login">Se connecter au coffre privé</button>
+    </form>
+  </section>
+
+  <!-- APPLICATION PRINCIPALE -->
+  <div class="app" id="app-root">
+    <header>
+      <div class="brand">
+        <div class="badge-logo">PL</div>
+        <div>
+          <h1 id="cand-title">Carnet d'Entreprises</h1>
+          <div class="meta" id="cand-meta"></div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-primary" id="btn-campagne-mois">📅 Générer brouillons du mois</button>
+        <button type="button" class="btn btn-cyan" id="btn-test-icloud">🔌 Tester iCloud</button>
+        <button type="button" class="btn" id="btn-cv-base">📄 CV de base</button>
+        <button type="button" class="btn" id="btn-lettre-base">✉️ Lettre de base</button>
+        <button type="button" class="btn" id="btn-export-csv">⬇️ CSV</button>
+        <button type="button" class="btn btn-danger" id="btn-logout">Déconnexion</button>
+      </div>
+    </header>
+
+    <div class="banner" id="action-banner"></div>
+
+    <section class="kpis">
+      <div class="kpi total"><div class="label">Entreprises</div><div class="val" id="kpi-total">0</div></div>
+      <div class="kpi todo"><div class="label">À contacter</div><div class="val" id="kpi-todo">0</div></div>
+      <div class="kpi sent"><div class="label">Envoyées / Relances</div><div class="val" id="kpi-sent">0</div></div>
+      <div class="kpi meet"><div class="label">Brouillons / Entretiens</div><div class="val" id="kpi-meet">0</div></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2 id="form-title">➕ Ajouter une entreprise</h2>
+        <span class="badge-mode" id="form-badge">Nouvelle fiche</span>
+      </div>
+      <form id="entreprise-form" autocomplete="off">
+        <input type="hidden" id="edit-id" value="" />
+        <div class="form-grid">
+          <div class="field">
+            <label for="nom">Nom de l'entreprise <span class="req">*</span></label>
+            <input id="nom" type="text" required placeholder="Ex. Transports Tarn BTP" />
+          </div>
+          <div class="field">
+            <label for="adresse">Adresse</label>
+            <input id="adresse" type="text" placeholder="Ex. ZI Jarlard, 81000 Albi" />
+          </div>
+          <div class="field">
+            <label for="mail_gerant">Mail du gérant</label>
+            <input id="mail_gerant" type="email" placeholder="gerant@entreprise.fr" />
+          </div>
+          <div class="field">
+            <label for="mail_drh_accueil">Mail DRH ou accueil</label>
+            <input id="mail_drh_accueil" type="email" placeholder="rh@entreprise.fr ou accueil@..." />
+          </div>
+          <div class="field">
+            <label for="telephone">Téléphone</label>
+            <input id="telephone" type="text" placeholder="05 63 ..." />
+          </div>
+          <div class="field">
+            <label for="secteur">Secteur</label>
+            <select id="secteur">
+              <option value="BTP / TP">BTP / TP</option>
+              <option value="Transport Routier">Transport Routier</option>
+              <option value="Agence Intérim">Agence Intérim</option>
+              <option value="Carrière / Béton / Matériaux">Carrière / Béton / Matériaux</option>
+              <option value="Messagerie / Distribution">Messagerie / Distribution</option>
+              <option value="Autre">Autre</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="statut">Statut</label>
+            <select id="statut">
+              <option value="a_contacter">À contacter</option>
+              <option value="envoyee">Candidature envoyée</option>
+              <option value="relance">Relance à faire</option>
+              <option value="entretien">Entretien</option>
+              <option value="refus">Réponse négative</option>
+              <option value="retenu">Retenu</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="date_dernier_cv">Dernier CV envoyé</label>
+            <input id="date_dernier_cv" type="date" />
+          </div>
+          <div class="field span-2">
+            <label for="notes">Notes</label>
+            <input id="notes" type="text" placeholder="Contact, portail RH, horaires..." />
+          </div>
+        </div>
+        <div class="form-footer">
+          <div class="form-error" id="form-error"></div>
+          <div class="form-buttons">
+            <button type="button" class="btn" id="btn-cancel" style="display:none;">Annuler</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit">Ajouter l'entreprise</button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>🏢 Entreprises enregistrées</h2>
+        <button type="button" class="btn btn-sm" id="btn-refresh">🔄 Actualiser depuis GitHub</button>
+      </div>
+      <div class="toolbar">
+        <input type="search" id="search-input" class="search-box" placeholder="Rechercher nom, ville, mail, notes..." />
+        <div class="filters" id="status-filters">
+          <button type="button" class="chip active" data-statut="">Tous</button>
+          <button type="button" class="chip" data-statut="a_contacter">À contacter</button>
+          <button type="button" class="chip" data-statut="envoyee">Envoyées</button>
+          <button type="button" class="chip" data-statut="relance">À relancer</button>
+          <button type="button" class="chip" data-statut="entretien">Entretiens</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Entreprise</th>
+              <th>Adresse</th>
+              <th>Mail du gérant</th>
+              <th>Mail DRH / Accueil</th>
+              <th>Dernier CV envoyé</th>
+              <th>Statut</th>
+              <th>Brouillon &amp; Actions</th>
+            </tr>
+          </thead>
+          <tbody id="entreprises-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "emploi_gh_cfg_v1";
+    const DATA_FILE = "suivi/entreprises.json";
+    const STATUTS = {
+      a_contacter: "À contacter",
+      envoyee: "Candidature envoyée",
+      relance: "Relance à faire",
+      entretien: "Entretien",
+      refus: "Réponse négative",
+      retenu: "Retenu"
+    };
+
+    let ghCfg = null;
+    let fileSha = null;
+    let dbDoc = null;
+    let currentFilter = "";
+    let currentQuery = "";
+
+    const loginScreen = document.getElementById("login-screen");
+    const appRoot = document.getElementById("app-root");
+    const loginError = document.getElementById("login-error");
+    const actionBanner = document.getElementById("action-banner");
+    const tbody = document.getElementById("entreprises-tbody");
+    const form = document.getElementById("entreprise-form");
+    const editIdEl = document.getElementById("edit-id");
+    const formError = document.getElementById("form-error");
+    const toastEl = document.getElementById("toast");
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3200);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    }
+
+    function todayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatFr(iso) {
+      if (!iso) return "";
+      const p = iso.split("-");
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      bytes.forEach((b) => { bin += String.fromCharCode(b); });
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64) {
+      const bin = atob(b64.replace(/\n/g, ""));
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function ghFetch(endpoint, options = {}) {
+      const url = `https://api.github.com/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}${endpoint}`;
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          "Accept": "application/vnd.github+json",
+          "Authorization": `Bearer ${ghCfg.token}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+          ...(options.headers || {})
+        }
+      });
+      if (!res.ok) {
+        const errTxt = await res.text().catch(() => "");
+        throw new Error(`GitHub ${res.status}: ${errTxt.slice(0, 140)}`);
+      }
+      return res.status === 204 ? null : res.json();
+    }
+
+    async function openPrivatePdf(repoPath) {
+      try {
+        showToast("Chargement du PDF privé...");
+        const meta = await ghFetch(`/contents/${repoPath.split("/").map(encodeURIComponent).join("/")}`);
+        let b64 = meta.content;
+        if (!b64 && meta.sha) {
+          const blobMeta = await ghFetch(`/git/blobs/${meta.sha}`);
+          b64 = blobMeta.content;
+        }
+        const bin = atob(b64.replace(/\n/g, ""));
+        const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+        const blob = new Blob([bytes], { type: "application/pdf" });
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener");
+      } catch (e) {
+        showToast(`Impossible d'ouvrir le PDF : ${e.message}`);
+      }
+    }
+
+    async function loadFromGitHub() {
+      const data = await ghFetch(`/contents/${DATA_FILE}?t=${Date.now()}`);
+      fileSha = data.sha;
+      dbDoc = JSON.parse(base64ToUtf8(data.content));
+      renderAll();
+    }
+
+    async function saveToGitHub(commitMessage) {
+      dbDoc.derniere_maj = new Date().toISOString().slice(0, 19).replace("T", " ");
+      const content = utf8ToBase64(JSON.stringify(dbDoc, null, 2) + "\n");
+      const resp = await ghFetch(`/contents/${DATA_FILE}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: commitMessage, content, sha: fileSha })
+      });
+      fileSha = resp.content.sha;
+      renderAll();
+    }
+
+    async function triggerWorkflow(workflowFile, inputs = {}) {
+      await ghFetch(`/actions/workflows/${workflowFile}/dispatches`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ref: "main", inputs })
+      });
+      const actionsUrl = `https://github.com/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}/actions`;
+      actionBanner.innerHTML = `
+        ⏳ <strong>Tâche lancée sur GitHub Actions</strong> (environ 30 secondes) : génération des PDF adaptés et dépôt dans vos <strong>Brouillons iCloud</strong>.
+        <a href="${actionsUrl}" target="_blank" rel="noopener">Suivre l'exécution sur GitHub ↗</a> — puis cliquez sur <strong>🔄 Actualiser</strong>.
+      `;
+      actionBanner.classList.add("show");
+      showToast("Tâche lancée sur GitHub Actions !");
+    }
+
+    function renderAll() {
+      const c = dbDoc.candidat || {};
+      document.getElementById("cand-title").textContent = `Recherche d'Emploi — ${c.nom || "Candidat"}`;
+      document.getElementById("cand-meta").innerHTML = `
+        <span>${escapeHtml(c.ville || "")}</span> ·
+        <span>${escapeHtml(c.permis || "")}</span> ·
+        <span>${escapeHtml(c.telephone || "")} · ${escapeHtml(c.email || "")}</span> ·
+        <span style="color:#fbbf24;font-weight:600;">📅 1ers CV dès le ${escapeHtml(formatFr(dbDoc.date_debut_campagne || "2026-12-01"))} (relance le 1er de chaque mois)</span>
+      `;
+
+      const all = dbDoc.entreprises || [];
+      document.getElementById("kpi-total").textContent = all.length;
+      document.getElementById("kpi-todo").textContent = all.filter((e) => e.statut === "a_contacter").length;
+      document.getElementById("kpi-sent").textContent = all.filter((e) => e.statut === "envoyee" || e.statut === "relance").length;
+      const nbBrouillons = all.filter((e) => e.date_dernier_brouillon).length;
+      const nbMeet = all.filter((e) => e.statut === "entretien" || e.statut === "retenu").length;
+      document.getElementById("kpi-meet").textContent = `${nbBrouillons} / ${nbMeet}`;
+
+      const q = currentQuery.toLowerCase();
+      const filtered = all
+        .filter((e) => !currentFilter || e.statut === currentFilter)
+        .filter((e) => !q || [e.nom, e.adresse, e.mail_gerant, e.mail_drh_accueil, e.secteur, e.notes].join(" ").toLowerCase().includes(q))
+        .slice()
+        .sort((a, b) => Number(b.id) - Number(a.id));
+
+      tbody.innerHTML = filtered.map((ent) => {
+        const opts = Object.entries(STATUTS)
+          .map(([v, l]) => `<option value="${v}" ${ent.statut === v ? "selected" : ""}>${l}</option>`).join("");
+        const sub = [ent.secteur, ent.telephone, ent.notes].filter(Boolean).join(" · ");
+        const mailCell = (m) => m
+          ? `<div class="mail-cell"><a class="mail-link" href="mailto:${encodeURIComponent(m)}">${escapeHtml(m)}</a><button type="button" class="copy-btn" data-copy="${escapeHtml(m)}">Copier</button></div>`
+          : `<span class="empty-val">Non renseigné</span>`;
+
+        let cvHtml = `<div class="cv-date-cell"><span class="empty-val">Jamais envoyé</span><button type="button" class="copy-btn" data-cv-today-id="${ent.id}">Envoyé aujourd'hui</button></div>`;
+        if (ent.date_dernier_cv) {
+          const dSent = new Date(`${ent.date_dernier_cv}T00:00:00`);
+          const now = new Date();
+          const diff = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - dSent) / 86400000);
+          const rel = diff === 0 ? "Aujourd'hui" : diff === 1 ? "Hier" : diff > 1 ? `Il y a ${diff} j` : "";
+          const isRel = diff >= 28 && (ent.statut === "envoyee" || ent.statut === "relance");
+          cvHtml = `
+            <div class="cv-date-cell">
+              <span class="cv-date-badge ${isRel ? "relance" : ""}">📅 ${escapeHtml(formatFr(ent.date_dernier_cv))}</span>
+              ${rel ? `<span class="cv-date-sub">${escapeHtml(rel)}${isRel ? " · Relance !" : ""}</span>` : ""}
+              <button type="button" class="copy-btn" data-cv-today-id="${ent.id}">Maj aujourd'hui</button>
+            </div>
+          `;
+        }
+
+        const hasDraft = Boolean(ent.date_dernier_brouillon && ent.cv_brouillon);
+        return `
+          <tr>
+            <td><div class="ent-nom">${escapeHtml(ent.nom)}</div>${sub ? `<div class="ent-sub">${escapeHtml(sub)}</div>` : ""}</td>
+            <td>${ent.adresse ? escapeHtml(ent.adresse) : `<span class="empty-val">Non renseignée</span>`}</td>
+            <td>${mailCell(ent.mail_gerant)}</td>
+            <td>${mailCell(ent.mail_drh_accueil)}</td>
+            <td>${cvHtml}</td>
+            <td><select class="status-select st-${escapeHtml(ent.statut)}" data-status-id="${ent.id}">${opts}</select></td>
+            <td>
+              <div class="row-actions">
+                <div class="row-actions-line">
+                  <button type="button" class="btn btn-sm btn-cyan" data-draft-id="${ent.id}">📝 Brouillon</button>
+                  <button type="button" class="btn btn-sm" data-edit-id="${ent.id}">Modifier</button>
+                  <button type="button" class="btn btn-sm btn-danger" data-delete-id="${ent.id}">✕</button>
+                </div>
+                ${hasDraft ? `
+                  <div class="draft-links">
+                    <button type="button" class="copy-btn pdf-link" data-pdf="${escapeHtml(ent.cv_brouillon)}">📄 CV</button>
+                    <button type="button" class="copy-btn pdf-link" data-pdf="${escapeHtml(ent.lettre_brouillon)}">✉️ Lettre</button>
+                    <span class="cv-date-sub">(${escapeHtml(formatFr(ent.date_dernier_brouillon))})</span>
+                  </div>
+                ` : ""}
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted);">Aucune entreprise trouvée.</td></tr>`;
+    }
+
+    function resetForm() {
+      form.reset();
+      editIdEl.value = "";
+      formError.textContent = "";
+      document.getElementById("form-title").textContent = "➕ Ajouter une entreprise";
+      document.getElementById("form-badge").textContent = "Nouvelle fiche";
+      document.getElementById("btn-submit").textContent = "Ajouter l'entreprise";
+      document.getElementById("btn-cancel").style.display = "none";
+    }
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.textContent = "";
+      const btn = document.getElementById("btn-login");
+      btn.disabled = true;
+      ghCfg = {
+        owner: document.getElementById("gh-owner").value.trim(),
+        repo: document.getElementById("gh-repo").value.trim(),
+        token: document.getElementById("gh-token").value.trim()
+      };
+      try {
+        await loadFromGitHub();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(ghCfg));
+        loginScreen.style.display = "none";
+        appRoot.classList.add("visible");
+      } catch (err) {
+        loginError.textContent = `Connexion impossible : ${err.message}`;
+        ghCfg = null;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-logout").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    });
+
+    document.getElementById("btn-refresh").addEventListener("click", async () => {
+      try { await loadFromGitHub(); showToast("Données actualisées depuis GitHub."); }
+      catch (e) { showToast(e.message); }
+    });
+
+    document.getElementById("btn-cv-base").addEventListener("click", () => openPrivatePdf("cv/CV_Jeremy_USED_BTP.pdf"));
+    document.getElementById("btn-lettre-base").addEventListener("click", () => openPrivatePdf("lettres/Lettre_Motivation_Jeremy_USED_BTP.pdf"));
+    document.getElementById("btn-test-icloud").addEventListener("click", () => triggerWorkflow("test_icloud.yml").catch((e) => showToast(e.message)));
+    document.getElementById("btn-campagne-mois").addEventListener("click", () => triggerWorkflow("campagne_mensuelle.yml", { forcer: "false" }).catch((e) => showToast(e.message)));
+
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      const rows = [["ID","Nom","Adresse","Mail Gérant","Mail DRH / Accueil","Téléphone","Secteur","Statut","Dernier CV envoyé","Notes"]];
+      (dbDoc.entreprises || []).forEach((r) => {
+        rows.push([r.id, r.nom, r.adresse, r.mail_gerant, r.mail_drh_accueil, r.telephone, r.secteur, STATUTS[r.statut] || r.statut, r.date_dernier_cv || "", r.notes || ""]);
+      });
+      const csv = "\uFEFF" + rows.map((line) => line.map((c) => `"${String(c || "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = "entreprises_jeremy_used.csv";
+      a.click();
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      formError.textContent = "";
+      const btn = document.getElementById("btn-submit");
+      btn.disabled = true;
+      try {
+        const nom = document.getElementById("nom").value.trim();
+        if (!nom) throw new Error("Le nom de l'entreprise est obligatoire.");
+        const now = new Date().toISOString().slice(0, 19).replace("T", " ");
+        const itemData = {
+          nom,
+          adresse: document.getElementById("adresse").value.trim(),
+          mail_gerant: document.getElementById("mail_gerant").value.trim(),
+          mail_drh_accueil: document.getElementById("mail_drh_accueil").value.trim(),
+          telephone: document.getElementById("telephone").value.trim(),
+          secteur: document.getElementById("secteur").value,
+          statut: document.getElementById("statut").value,
+          date_dernier_cv: document.getElementById("date_dernier_cv").value,
+          notes: document.getElementById("notes").value.trim(),
+          date_maj: now
+        };
+        if (itemData.statut === "envoyee" && !itemData.date_dernier_cv) {
+          itemData.date_dernier_cv = todayIso();
+        }
+        const editId = editIdEl.value;
+        if (editId) {
+          const idx = dbDoc.entreprises.findIndex((x) => String(x.id) === editId);
+          if (idx >= 0) {
+            const prev = dbDoc.entreprises[idx];
+            const nb = (itemData.date_dernier_cv && itemData.date_dernier_cv !== prev.date_dernier_cv)
+              ? (Number(prev.nb_envois || 0) + 1) : Number(prev.nb_envois || 0);
+            dbDoc.entreprises[idx] = { ...prev, ...itemData, nb_envois: nb };
+          }
+          await saveToGitHub(`Mise à jour entreprise : ${nom}`);
+          showToast("Entreprise enregistrée sur GitHub.");
+        } else {
+          const nextId = dbDoc.entreprises.reduce((m, x) => Math.max(m, Number(x.id || 0)), 0) + 1;
+          dbDoc.entreprises.push({
+            id: nextId, ...itemData,
+            nb_envois: itemData.date_dernier_cv ? 1 : 0,
+            date_dernier_brouillon: "", cv_brouillon: "", lettre_brouillon: "",
+            date_ajout: now
+          });
+          await saveToGitHub(`Ajout entreprise : ${nom}`);
+          showToast("Entreprise ajoutée sur GitHub.");
+        }
+        resetForm();
+      } catch (err) {
+        formError.textContent = err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("btn-cancel").addEventListener("click", resetForm);
+
+    tbody.addEventListener("click", async (e) => {
+      const copyBtn = e.target.closest("[data-copy]");
+      if (copyBtn) {
+        const val = copyBtn.getAttribute("data-copy");
+        navigator.clipboard?.writeText(val).catch(() => {});
+        showToast(`Copié : ${val}`);
+        return;
+      }
+      const pdfBtn = e.target.closest("[data-pdf]");
+      if (pdfBtn) {
+        openPrivatePdf(pdfBtn.getAttribute("data-pdf"));
+        return;
+      }
+      const cvBtn = e.target.closest("[data-cv-today-id]");
+      if (cvBtn) {
+        const id = Number(cvBtn.getAttribute("data-cv-today-id"));
+        const ent = dbDoc.entreprises.find((x) => Number(x.id) === id);
+        if (!ent) return;
+        ent.date_dernier_cv = todayIso();
+        ent.nb_envois = Number(ent.nb_envois || 0) + 1;
+        if (ent.statut === "a_contacter") ent.statut = "envoyee";
+        await saveToGitHub(`CV envoyé à ${ent.nom} (${ent.date_dernier_cv})`);
+        showToast("Date d'envoi enregistrée sur GitHub.");
+        return;
+      }
+      const draftBtn = e.target.closest("[data-draft-id]");
+      if (draftBtn) {
+        const id = draftBtn.getAttribute("data-draft-id");
+        await triggerWorkflow("campagne_mensuelle.yml", { entreprise_id: id, forcer: "true" }).catch((err) => showToast(err.message));
+        return;
+      }
+      const editBtn = e.target.closest("[data-edit-id]");
+      if (editBtn) {
+        const id = Number(editBtn.getAttribute("data-edit-id"));
+        const ent = dbDoc.entreprises.find((x) => Number(x.id) === id);
+        if (!ent) return;
+        editIdEl.value = String(ent.id);
+        document.getElementById("nom").value = ent.nom || "";
+        document.getElementById("adresse").value = ent.adresse || "";
+        document.getElementById("mail_gerant").value = ent.mail_gerant || "";
+        document.getElementById("mail_drh_accueil").value = ent.mail_drh_accueil || "";
+        document.getElementById("telephone").value = ent.telephone || "";
+        document.getElementById("secteur").value = ent.secteur || "BTP / TP";
+        document.getElementById("statut").value = ent.statut || "a_contacter";
+        document.getElementById("date_dernier_cv").value = ent.date_dernier_cv || "";
+        document.getElementById("notes").value = ent.notes || "";
+        document.getElementById("form-title").textContent = `✏️ Modifier : ${ent.nom}`;
+        document.getElementById("form-badge").textContent = `Fiche #${ent.id}`;
+        document.getElementById("btn-submit").textContent = "Enregistrer";
+        document.getElementById("btn-cancel").style.display = "inline-flex";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      const delBtn = e.target.closest("[data-delete-id]");
+      if (delBtn) {
+        const id = Number(delBtn.getAttribute("data-delete-id"));
+        const ent = dbDoc.entreprises.find((x) => Number(x.id) === id);
+        if (!ent || !confirm(`Supprimer "${ent.nom}" ?`)) return;
+        dbDoc.entreprises = dbDoc.entreprises.filter((x) => Number(x.id) !== id);
+        await saveToGitHub(`Suppression entreprise : ${ent.nom}`);
+        showToast("Entreprise supprimée.");
+      }
+    });
+
+    tbody.addEventListener("change", async (e) => {
+      const sel = e.target.closest("[data-status-id]");
+      if (!sel) return;
+      const id = Number(sel.getAttribute("data-status-id"));
+      const ent = dbDoc.entreprises.find((x) => Number(x.id) === id);
+      if (!ent) return;
+      ent.statut = sel.value;
+      if (ent.statut === "envoyee" && !ent.date_dernier_cv) {
+        ent.date_dernier_cv = todayIso();
+        ent.nb_envois = Number(ent.nb_envois || 0) + 1;
+      }
+      await saveToGitHub(`Statut ${ent.nom} -> ${ent.statut}`);
+      showToast(`Statut mis à jour : ${STATUTS[ent.statut]}`);
+    });
+
+    document.getElementById("status-filters").addEventListener("click", (e) => {
+      const chip = e.target.closest(".chip");
+      if (!chip) return;
+      document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
+      chip.classList.add("active");
+      currentFilter = chip.getAttribute("data-statut") || "";
+      renderAll();
+    });
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      currentQuery = e.target.value.trim();
+      renderAll();
+    });
+
+    // Auto-connexion si déjà configuré sur cet appareil
+    (async () => {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return;
+      try {
+        ghCfg = JSON.parse(saved);
+        await loadFromGitHub();
+        loginScreen.style.display = "none";
+        appRoot.classList.add("visible");
+      } catch {
+        ghCfg = null;
+      }
+    })();
+  </script>
+</body>
+</html>
