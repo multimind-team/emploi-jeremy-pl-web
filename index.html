@@ -456,6 +456,7 @@
           <button type="button" class="chip" data-statut="envoyee">Envoyées</button>
           <button type="button" class="chip" data-statut="relance">À relancer</button>
           <button type="button" class="chip" data-statut="entretien">Entretiens</button>
+          <button type="button" class="chip" id="chip-formulaires" data-statut="__formulaire__">🌐 Formulaires</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -736,11 +737,18 @@
       document.getElementById("kpi-sent").textContent = all.filter((e) => e.statut === "envoyee" || e.statut === "relance").length;
       const nbBrouillons = all.filter((e) => e.date_dernier_brouillon).length;
       const nbMeet = all.filter((e) => e.statut === "entretien" || e.statut === "retenu").length;
+      const nbForm = all.filter((e) => !(e.mail_gerant || "").trim() && !(e.mail_drh_accueil || "").trim()).length;
       document.getElementById("kpi-meet").textContent = `${nbBrouillons} / ${nbMeet}`;
+      const chipForm = document.getElementById("chip-formulaires");
+      if (chipForm) chipForm.textContent = `🌐 Formulaires (${nbForm})`;
 
       const q = currentQuery.toLowerCase();
       const filtered = all
-        .filter((e) => !currentFilter || e.statut === currentFilter)
+        .filter((e) => {
+          if (!currentFilter) return true;
+          if (currentFilter === "__formulaire__") return !(e.mail_gerant || "").trim() && !(e.mail_drh_accueil || "").trim();
+          return e.statut === currentFilter;
+        })
         .filter((e) => !q || [e.nom, e.adresse, e.mail_gerant, e.mail_drh_accueil, e.secteur, e.notes].join(" ").toLowerCase().includes(q))
         .slice()
         .sort((a, b) => Number(b.id) - Number(a.id));
@@ -780,6 +788,7 @@
         }
 
         const hasDraft = Boolean(ent.date_dernier_brouillon && ent.cv_brouillon);
+        const isFormOnly = !(ent.mail_gerant || "").trim() && !(ent.mail_drh_accueil || "").trim();
         const urlMatch = (ent.notes || "").match(/https?:\/\/[^\s)»]+/i);
         const portalUrl = urlMatch ? urlMatch[0].replace(/[.,;]+$/, "") : "";
         return `
@@ -797,11 +806,12 @@
                   <button type="button" class="btn btn-sm" data-edit-id="${ent.id}">Modifier</button>
                   <button type="button" class="btn btn-sm btn-danger" data-delete-id="${ent.id}">✕</button>
                 </div>
-                ${(hasDraft || portalUrl) ? `
+                ${(hasDraft || portalUrl || isFormOnly) ? `
                   <div class="draft-links">
                     ${hasDraft ? `<button type="button" class="copy-btn pdf-link" data-pdf="${escapeHtml(ent.cv_brouillon)}">📄 CV</button>` : ""}
                     ${hasDraft ? `<button type="button" class="copy-btn pdf-link" data-pdf="${escapeHtml(ent.lettre_brouillon)}">✉️ Lettre</button>` : ""}
                     ${portalUrl ? `<a class="copy-btn pdf-link" href="${escapeHtml(portalUrl)}" target="_blank" rel="noopener">🌐 Portail</a>` : ""}
+                    ${(isFormOnly || portalUrl) ? `<button type="button" class="copy-btn" data-copy-msg-id="${ent.id}">📋 Copier message</button>` : ""}
                     ${hasDraft ? `<span class="cv-date-sub">(${escapeHtml(formatFr(ent.date_dernier_brouillon))})</span>` : ""}
                   </div>
                 ` : ""}
@@ -954,12 +964,48 @@
 
     document.getElementById("btn-cancel").addEventListener("click", resetForm);
 
+    async function copyToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {}
+      }
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch {}
+      ta.remove();
+      return ok;
+    }
+
     tbody.addEventListener("click", async (e) => {
       const copyBtn = e.target.closest("[data-copy]");
       if (copyBtn) {
         const val = copyBtn.getAttribute("data-copy");
-        navigator.clipboard?.writeText(val).catch(() => {});
+        await copyToClipboard(val);
         showToast(`Copié : ${val}`);
+        return;
+      }
+      const copyMsgBtn = e.target.closest("[data-copy-msg-id]");
+      if (copyMsgBtn) {
+        const id = Number(copyMsgBtn.getAttribute("data-copy-msg-id"));
+        const ent = dbDoc.entreprises.find((x) => Number(x.id) === id);
+        if (!ent) return;
+        const msg = ent.message_formulaire || (
+          `Madame, Monsieur,\n\n` +
+          `Titulaire du Permis C / C1, de la FIMO Marchandises (2026) et de la carte conducteur numérique à jour, ` +
+          `je vous propose ma candidature pour un poste de Chauffeur Poids Lourds au sein de ${ent.nom}.\n\n` +
+          `Basé à Albi (81000) et disponible immédiatement, je reste joignable au 07 85 66 87 07.\n\n` +
+          `Cordialement,\nJérémy USED\n07 85 66 87 07 | jeremy.used@icloud.com`
+        );
+        await copyToClipboard(msg);
+        showToast(`Message personnalisé copié pour ${ent.nom} — collez-le dans le formulaire !`);
         return;
       }
       const pdfBtn = e.target.closest("[data-pdf]");
