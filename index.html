@@ -239,7 +239,7 @@
     <form id="login-form" class="login-fields" autocomplete="off">
       <div class="field">
         <label for="gh-owner">Nom d'utilisateur GitHub <span class="req">*</span></label>
-        <input id="gh-owner" type="text" required placeholder="Ex. jeremy-used" />
+        <input id="gh-owner" type="text" required value="multimind-team" placeholder="Ex. multimind-team" />
       </div>
       <div class="field">
         <label for="gh-repo">Nom du dépôt privé <span class="req">*</span></label>
@@ -247,7 +247,10 @@
       </div>
       <div class="field">
         <label for="gh-token">Jeton d'accès GitHub (PAT) <span class="req">*</span></label>
-        <input id="gh-token" type="password" required placeholder="github_pat_..." />
+        <input id="gh-token" type="password" required autocomplete="current-password" placeholder="github_pat_..." />
+      </div>
+      <div style="font-size:11.5px;color:var(--muted);line-height:1.45;">
+        💡 <strong>Astuce mobile :</strong> ouvrez ce lien dans <strong>Safari / Chrome</strong> (hors navigation privée) puis ajoutez-le <em>Sur l'écran d'accueil</em> pour rester connecté en permanence.
       </div>
       <div class="form-error" id="login-error"></div>
       <button type="submit" class="btn btn-primary" id="btn-login">Se connecter au coffre privé</button>
@@ -612,6 +615,32 @@
       document.getElementById("btn-cancel").style.display = "none";
     }
 
+    function saveSession(cfg) {
+      const raw = JSON.stringify(cfg);
+      try { localStorage.setItem(STORAGE_KEY, raw); } catch {}
+      try {
+        document.cookie = `${STORAGE_KEY}=${encodeURIComponent(raw)}; max-age=31536000; path=/; SameSite=Strict; Secure`;
+      } catch {}
+    }
+
+    function readSession() {
+      try {
+        const ls = localStorage.getItem(STORAGE_KEY);
+        if (ls) return JSON.parse(ls);
+      } catch {}
+      try {
+        const prefix = `${STORAGE_KEY}=`;
+        const found = document.cookie.split("; ").find((c) => c.startsWith(prefix));
+        if (found) return JSON.parse(decodeURIComponent(found.slice(prefix.length)));
+      } catch {}
+      return null;
+    }
+
+    function clearSession() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      try { document.cookie = `${STORAGE_KEY}=; max-age=0; path=/; SameSite=Strict; Secure`; } catch {}
+    }
+
     document.getElementById("login-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       loginError.textContent = "";
@@ -624,7 +653,7 @@
       };
       try {
         await loadFromGitHub();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(ghCfg));
+        saveSession(ghCfg);
         loginScreen.style.display = "none";
         appRoot.classList.add("visible");
       } catch (err) {
@@ -636,7 +665,7 @@
     });
 
     document.getElementById("btn-logout").addEventListener("click", () => {
-      localStorage.removeItem(STORAGE_KEY);
+      clearSession();
       location.reload();
     });
 
@@ -813,14 +842,19 @@
 
     // Auto-connexion si déjà configuré sur cet appareil
     (async () => {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = readSession();
       if (!saved) return;
+      document.getElementById("gh-owner").value = saved.owner || "multimind-team";
+      document.getElementById("gh-repo").value = saved.repo || "emploi-jeremy-pl";
+      document.getElementById("gh-token").value = saved.token || "";
       try {
-        ghCfg = JSON.parse(saved);
+        ghCfg = saved;
         await loadFromGitHub();
+        saveSession(ghCfg);
         loginScreen.style.display = "none";
         appRoot.classList.add("visible");
-      } catch {
+      } catch (err) {
+        loginError.textContent = `Reconnexion automatique impossible (${err.message}). Cliquez sur Se connecter.`;
         ghCfg = null;
       }
     })();
