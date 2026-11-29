@@ -232,6 +232,26 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
+    /* Panneau Annonces du jour (Albi & Tarn) */
+    .offres-shortcuts { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .offres-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 11px; }
+    .offre-card {
+      background: #0e1420; border: 1px solid var(--border); border-radius: 11px;
+      padding: 13px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 9px;
+    }
+    .offre-card:hover { border-color: var(--amber); }
+    .offre-titre { font-weight: 700; font-size: 13.5px; color: #fff; line-height: 1.35; }
+    .offre-ent { font-size: 12.2px; color: var(--cyan); font-weight: 600; margin-top: 2px; }
+    .offre-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+    .offre-tag {
+      font-size: 11px; padding: 2px 8px; border-radius: 999px;
+      background: #161f33; border: 1px solid var(--border); color: #cbd5e1;
+    }
+    .offre-tag.sal { border-color: rgba(52, 211, 153, 0.45); color: #6ee7b7; font-weight: 600; }
+    .offre-tag.date { border-color: rgba(245, 158, 11, 0.4); color: #fcd34d; }
+    .offre-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
+    .offres-meta { font-size: 11.5px; color: var(--muted); }
+
     /* Confort iPhone / Mobile Safari (zéro zoom auto, fiches empilées sans scroll horizontal) */
     @media (max-width: 820px) {
       body { padding: 12px 10px 36px; }
@@ -337,6 +357,21 @@
       <div class="kpi todo"><div class="label">À contacter</div><div class="val" id="kpi-todo">0</div></div>
       <div class="kpi sent"><div class="label">Envoyées / Relances</div><div class="val" id="kpi-sent">0</div></div>
       <div class="kpi meet"><div class="label">Brouillons / Entretiens</div><div class="val" id="kpi-meet">0</div></div>
+    </section>
+
+    <section class="panel" id="offres-panel">
+      <div class="panel-head">
+        <div>
+          <h2>🔎 Annonces du jour — Chauffeur PL (Albi &amp; Tarn)</h2>
+          <div class="offres-meta" id="offres-meta">Mise à jour automatique chaque matin à 07h30 (sans IA · Permis C / FIMO)</div>
+        </div>
+        <div class="form-buttons">
+          <button type="button" class="btn btn-sm btn-cyan" id="btn-maj-offres">🔄 Actualiser les annonces</button>
+          <button type="button" class="btn btn-sm" id="btn-toggle-offres" style="display:none;">Voir toutes les annonces</button>
+        </div>
+      </div>
+      <div class="offres-shortcuts" id="offres-shortcuts"></div>
+      <div class="offres-grid" id="offres-grid"></div>
     </section>
 
     <section class="panel">
@@ -577,11 +612,85 @@
       }
     }
 
+    const OFFRES_FILE = "suivi/offres.json";
+    let offresDoc = null;
+    let showAllOffres = false;
+
+    function renderOffres() {
+      const metaEl = document.getElementById("offres-meta");
+      const shortEl = document.getElementById("offres-shortcuts");
+      const gridEl = document.getElementById("offres-grid");
+      const toggleBtn = document.getElementById("btn-toggle-offres");
+      if (!offresDoc) {
+        gridEl.innerHTML = `<div class="offres-meta">Chargement des annonces…</div>`;
+        return;
+      }
+      const list = offresDoc.offres || [];
+      const shortcuts = offresDoc.raccourcis || [];
+      const maj = offresDoc.derniere_maj || "";
+      metaEl.textContent = `${list.length} annonces compatibles Permis C autour d'Albi · MAJ auto chaque matin 07h30` + (maj ? ` (dernière : ${maj})` : "");
+      shortEl.innerHTML = shortcuts.map((s) =>
+        `<a class="copy-btn pdf-link" href="${escapeHtml(s.url)}" target="_blank" rel="noopener">🔍 ${escapeHtml(s.label)} ↗</a>`
+      ).join("");
+
+      const visible = showAllOffres ? list : list.slice(0, 6);
+      if (list.length > 6) {
+        toggleBtn.style.display = "inline-flex";
+        toggleBtn.textContent = showAllOffres ? "Réduire (Top 6)" : `Voir les ${list.length} annonces`;
+      } else {
+        toggleBtn.style.display = "none";
+      }
+
+      if (!visible.length) {
+        gridEl.innerHTML = `<div class="offres-meta">Aucune annonce chargée pour le moment. Utilisez les raccourcis Indeed / France Travail ci-dessus ou cliquez sur Actualiser.</div>`;
+        return;
+      }
+      gridEl.innerHTML = visible.map((o) => `
+        <article class="offre-card">
+          <div>
+            <div class="offre-titre">${escapeHtml(o.titre)}</div>
+            <div class="offre-ent">${escapeHtml(o.entreprise)} · ${escapeHtml(o.lieu)}</div>
+          </div>
+          <div class="offre-tags">
+            ${o.contrat ? `<span class="offre-tag">${escapeHtml(o.contrat)}</span>` : ""}
+            ${o.salaire ? `<span class="offre-tag sal">💶 ${escapeHtml(o.salaire)}</span>` : ""}
+            ${o.date_pub ? `<span class="offre-tag date">🕒 ${escapeHtml(o.date_pub)}</span>` : ""}
+            <span class="offre-tag">${escapeHtml(o.permis || "Permis C")}</span>
+          </div>
+          <div class="offre-foot">
+            <span class="offres-meta">${escapeHtml(o.source || "Annonce")}</span>
+            <a class="btn btn-sm btn-primary" href="${escapeHtml(o.url)}" target="_blank" rel="noopener">Voir &amp; Postuler ↗</a>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    async function loadOffresFromGitHub() {
+      try {
+        const data = await ghFetch(`/contents/${OFFRES_FILE}?t=${Date.now()}`);
+        offresDoc = JSON.parse(base64ToUtf8(data.content));
+        renderOffres();
+      } catch {
+        offresDoc = { offres: [], raccourcis: [] };
+        renderOffres();
+      }
+    }
+
+    document.getElementById("btn-toggle-offres").addEventListener("click", () => {
+      showAllOffres = !showAllOffres;
+      renderOffres();
+    });
+
+    document.getElementById("btn-maj-offres").addEventListener("click", () => {
+      triggerWorkflow("veille_annonces.yml", {}).catch((err) => showToast(err.message));
+    });
+
     async function loadFromGitHub() {
       const data = await ghFetch(`/contents/${DATA_FILE}?t=${Date.now()}`);
       fileSha = data.sha;
       dbDoc = JSON.parse(base64ToUtf8(data.content));
       renderAll();
+      loadOffresFromGitHub();
     }
 
     async function saveToGitHub(commitMessage) {
