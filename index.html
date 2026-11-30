@@ -234,7 +234,7 @@
 
     /* Panneau Annonces du jour (Albi & Tarn) */
     .offres-shortcuts { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
-    .offres-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 11px; }
+    .offres-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 11px; }
     .offre-card {
       background: #0e1420; border: 1px solid var(--border); border-radius: 11px;
       padding: 13px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 9px;
@@ -261,7 +261,10 @@
       .header-actions .btn { flex: 1 1 auto; min-height: 40px; font-size: 13px; }
       .kpis { grid-template-columns: repeat(2, 1fr); gap: 9px; }
       .panel { padding: 13px; }
-      input, select { font-size: 16px; min-height: 42px; }
+      .panel-head { flex-wrap: wrap; gap: 10px; }
+      .form-buttons { flex-wrap: wrap; width: 100%; }
+      .offres-shortcuts a { max-width: 100%; white-space: normal; }
+      input, select, textarea { font-size: 16px; min-height: 42px; }
       .chip { padding: 8px 12px; font-size: 13px; }
       .btn-sm { padding: 8px 11px; font-size: 13px; min-height: 36px; }
       .copy-btn { padding: 6px 10px; font-size: 12.5px; min-height: 34px; display: inline-flex; align-items: center; }
@@ -367,7 +370,17 @@
         </div>
         <div class="form-buttons">
           <button type="button" class="btn btn-sm btn-cyan" id="btn-maj-offres">🔄 Actualiser les annonces</button>
+          <button type="button" class="btn btn-sm" id="btn-open-import-indeed">📥 Importer Indeed</button>
           <button type="button" class="btn btn-sm" id="btn-toggle-offres" style="display:none;">Voir toutes les annonces</button>
+        </div>
+      </div>
+      <div id="indeed-import-box" style="display:none;background:#0e1420;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+          <span class="offres-meta">1) Glissez ce favori dans votre barre de favoris : <a id="bookmarklet-indeed" class="copy-btn pdf-link" href="#">📌 Extraire offres Indeed</a> · 2) Cliquez dessus sur une page Indeed ouverte, puis collez ici :</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
+          <textarea id="indeed-import-json" rows="2" style="flex:1;min-width:240px;" placeholder='Collez ici le JSON copié depuis Indeed...'></textarea>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-import-indeed-go">Importer en cartes</button>
         </div>
       </div>
       <div class="offres-shortcuts" id="offres-shortcuts"></div>
@@ -642,7 +655,26 @@
         toggleBtn.style.display = "none";
       }
 
-      if (!visible.length) {
+      const indeedCards = shortcuts
+        .filter((s) => s.source === "Indeed")
+        .map((s) => `
+          <article class="offre-card">
+            <div>
+              <div class="offre-titre">${escapeHtml(s.label)}</div>
+              <div class="offre-ent">Indeed · Tarn (81)</div>
+            </div>
+            <div class="offre-tags">
+              <span class="offre-tag">Recherche directe</span>
+              <span class="offre-tag">Permis C</span>
+            </div>
+            <div class="offre-foot">
+              <span class="offres-meta">Indeed (accès navigateur)</span>
+              <a class="btn btn-sm btn-primary" href="${escapeHtml(s.url)}" target="_blank" rel="noopener">Ouvrir Indeed ↗</a>
+            </div>
+          </article>
+        `).join("");
+
+      if (!visible.length && !indeedCards) {
         gridEl.innerHTML = `<div class="offres-meta">Aucune annonce chargée pour le moment. Utilisez les raccourcis Indeed / France Travail ci-dessus ou cliquez sur Actualiser.</div>`;
         return;
       }
@@ -663,19 +695,85 @@
             <a class="btn btn-sm btn-primary" href="${escapeHtml(o.url)}" target="_blank" rel="noopener">Voir &amp; Postuler ↗</a>
           </div>
         </article>
-      `).join("");
+      `).join("") + indeedCards;
+    }
+
+    const LOCAL_INDEED_KEY = "jeremy_indeed_offres_v1";
+
+    function fusionnerOffresLocales() {
+      if (!offresDoc) return;
+      try {
+        const extra = JSON.parse(localStorage.getItem(LOCAL_INDEED_KEY) || "[]");
+        if (!Array.isArray(extra) || !extra.length) return;
+        const existUrls = new Set((offresDoc.offres || []).map((o) => o.url));
+        const news = extra.filter((o) => o && o.url && !existUrls.has(o.url));
+        offresDoc.offres = [...news, ...(offresDoc.offres || [])];
+      } catch {}
     }
 
     async function loadOffresFromGitHub() {
       try {
         const data = await ghFetch(`/contents/${OFFRES_FILE}?t=${Date.now()}`);
         offresDoc = JSON.parse(base64ToUtf8(data.content));
+        fusionnerOffresLocales();
         renderOffres();
       } catch {
         offresDoc = { offres: [], raccourcis: [] };
+        fusionnerOffresLocales();
         renderOffres();
       }
     }
+
+    (function setupIndeedImportPages() {
+      const bmCode = "javascript:(()=>{const cards=[...document.querySelectorAll('.job_seen_beacon,li:has(a[data-jk])')];const offres=cards.map(c=>{const a=c.querySelector('a[data-jk],h2 a');if(!a)return null;const jk=a.getAttribute('data-jk')||new URL(a.href,location.href).searchParams.get('jk')||'';const url=jk?('https://fr.indeed.com/viewjob?jk='+jk):a.href;const titre=(a.innerText||'').trim();const ent=(c.querySelector('[data-testid=\"company-name\"],.companyName')?.innerText||'Entreprise (Indeed)').trim();const lieu=(c.querySelector('[data-testid=\"text-location\"],.companyLocation')?.innerText||'Tarn (81)').trim();const sal=(c.querySelector('.salary-snippet-container,[data-testid=\"attribute_snippet_testid\"]')?.innerText||'').trim();return titre?{titre,entreprise:ent,lieu,salaire:sal,url}:null;}).filter(Boolean);const txt=JSON.stringify({offres});navigator.clipboard?.writeText(txt).then(()=>alert(offres.length+' offres Indeed copiées ! Collez-les dans Importer Indeed.')).catch(()=>prompt('Copiez ce JSON :',txt));})();";
+      const bmEl = document.getElementById("bookmarklet-indeed");
+      if (bmEl) bmEl.setAttribute("href", bmCode);
+
+      document.getElementById("btn-open-import-indeed").addEventListener("click", () => {
+        const box = document.getElementById("indeed-import-box");
+        box.style.display = box.style.display === "none" ? "block" : "none";
+      });
+
+      document.getElementById("btn-import-indeed-go").addEventListener("click", () => {
+        const ta = document.getElementById("indeed-import-json");
+        try {
+          const parsed = JSON.parse(ta.value.trim());
+          const items = Array.isArray(parsed) ? parsed : (parsed.offres || []);
+          const excl = ["permis ce", "super lourd", "super-lourd", "grue", "autocar", "voyageurs", "permis d", "permis b ", "vl"];
+          const incl = ["chauffeur", "conducteur", "toupie", "benne", "poids lourd", "porteur", "pl"];
+          const prev = JSON.parse(localStorage.getItem(LOCAL_INDEED_KEY) || "[]");
+          const urls = new Set([...prev.map((x) => x.url), ...((offresDoc && offresDoc.offres) || []).map((x) => x.url)]);
+          let added = 0;
+          for (const rawO of items) {
+            if (!rawO || !rawO.titre || !rawO.url || urls.has(rawO.url)) continue;
+            const tl = (" " + rawO.titre.toLowerCase() + " ");
+            if (!incl.some((k) => tl.includes(k)) || excl.some((k) => tl.includes(k))) continue;
+            urls.add(rawO.url);
+            prev.unshift({
+              id: "ind-imp-" + Math.random().toString(36).slice(2, 10),
+              titre: rawO.titre,
+              entreprise: rawO.entreprise || "Entreprise (Indeed)",
+              lieu: rawO.lieu || "Albi / Tarn (81)",
+              contrat: rawO.contrat || "",
+              salaire: rawO.salaire || "",
+              date_pub: "Importée",
+              permis: "Permis C",
+              source: "Indeed (Import navigateur)",
+              url: rawO.url
+            });
+            added++;
+          }
+          localStorage.setItem(LOCAL_INDEED_KEY, JSON.stringify(prev));
+          fusionnerOffresLocales();
+          renderOffres();
+          ta.value = "";
+          document.getElementById("indeed-import-box").style.display = "none";
+          showToast(`${added} offre(s) Indeed ajoutée(s) en cartes !`);
+        } catch {
+          showToast("JSON invalide.");
+        }
+      });
+    })();
 
     document.getElementById("btn-toggle-offres").addEventListener("click", () => {
       showAllOffres = !showAllOffres;
