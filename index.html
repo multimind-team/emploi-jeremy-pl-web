@@ -7,6 +7,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Emploi PL" />
   <meta name="theme-color" content="#0b0e14" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Carnet d'Entreprises &amp; Candidatures — Espace Privé</title>
   <style>
     :root {
@@ -1209,6 +1212,31 @@
         ghCfg = null;
       }
     })();
+
+    // Anti-cache automatique (Safari iPhone / PWA) : détecte toute nouvelle version déployée
+    const APP_BUILD_ID = "20261130-1152";
+    async function verifierNouvelleVersion() {
+      try {
+        const res = await fetch(`${window.location.pathname}?_cb=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const html = await res.text();
+        const m = html.match(/const APP_BUILD_ID\s*=\s*"([^"]+)"/);
+        if (m && m[1] && m[1] !== APP_BUILD_ID) {
+          const guardKey = `reloaded_${m[1]}`;
+          if (!sessionStorage.getItem(guardKey)) {
+            sessionStorage.setItem(guardKey, "1");
+            window.location.replace(`${window.location.pathname}?v=${encodeURIComponent(m[1])}${window.location.hash}`);
+          }
+        }
+      } catch {}
+    }
+    verifierNouvelleVersion();
+    window.addEventListener("pageshow", (ev) => {
+      verifierNouvelleVersion();
+      if (ev.persisted && ghCfg) {
+        loadFromGitHub().catch(() => {});
+      }
+    });
   </script>
 </body>
 </html>
